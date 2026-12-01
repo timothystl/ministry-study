@@ -25,6 +25,7 @@ import { IsbnLookup } from './IsbnLookup'
 import { ScanIsbn } from './ScanIsbn'
 import { applyScan } from '../lib/scan'
 import { shrinkPhoto } from '../lib/photo'
+import { amazonSearchUrl } from '../lib/amazon'
 export function Cover({ book, small = false }: { book: Book; small?: boolean }) {
   return (
     <img
@@ -199,6 +200,26 @@ export function BookDetail({
           </p>
           <button onClick={() => setScanOpen(true)}>Scan barcode</button>{' '}
           <button onClick={() => setIsbnOpen(true)}>Find ISBN and cover</button>
+          {book.wishlist && (
+            <>
+              {' '}
+              <a className="button" href={amazonSearchUrl(book)} target="_blank" rel="noreferrer">
+                Find on Amazon
+              </a>{' '}
+              <button
+                onClick={() =>
+                  onUpdate({
+                    ...book,
+                    wishlist: false,
+                    ownership: 'Owned',
+                    updatedAt: new Date().toISOString(),
+                  })
+                }
+              >
+                I have it now
+              </button>
+            </>
+          )}
           <div className="book-tags">
             <span>{book.format}</span>
             {series && (
