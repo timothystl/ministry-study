@@ -56,6 +56,7 @@ import { BookCards, BookDetail } from './components/BookViews'
 import { BookEditor } from './components/BookEditor'
 import { LibraryData } from './components/LibraryData'
 import { WishlistImport } from './components/WishlistImport'
+import { buyListMarkdown } from './lib/buyList'
 import { LoanForm } from './components/LoanForm'
 import { SermonCatalog } from './components/SermonCatalog'
 import { ScanBook } from './components/ScanBook'
@@ -155,6 +156,7 @@ export default function App({ me }: { me: Me }) {
     [scanOpen, setScanOpen] = useState(false),
     [dataOpen, setDataOpen] = useState(false),
     [wishlistImportOpen, setWishlistImportOpen] = useState(false),
+    [wishCategory, setWishCategory] = useState(''),
     [picker, setPicker] = useState<'loan' | 'read' | null>(null),
     [pickerQuery, setPickerQuery] = useState('')
   const [limit, setLimit] = useState(36),
@@ -313,6 +315,9 @@ export default function App({ me }: { me: Me }) {
   const groupList = [...groups]
     .sort(([a], [b]) => a.localeCompare(b))
     .filter(([g]) => g.toLocaleLowerCase().includes(groupQuery.toLocaleLowerCase()))
+  const wishCounts = new Map<string, number>()
+  for (const b of library.books)
+    if (b.wishlist) for (const t of b.topics) wishCounts.set(t, (wishCounts.get(t) || 0) + 1)
   let books = searchBooks(library, query).filter(
     (b) =>
       (format === 'All formats' || b.format === format) &&
@@ -338,7 +343,8 @@ export default function App({ me }: { me: Me }) {
   )
   if (!searching) {
     if (page === 'My Collection') books = books.filter((b) => b.ownership === 'Owned')
-    if (page === 'Wishlist') books = books.filter((b) => b.wishlist)
+    if (page === 'Wishlist')
+      books = books.filter((b) => b.wishlist && (!wishCategory || b.topics.includes(wishCategory)))
     if (page === 'Reading')
       books = books.filter((b) =>
         reading === 'All reading'
@@ -785,6 +791,23 @@ export default function App({ me }: { me: Me }) {
                       <div className="wishlist-actions">
                         <button onClick={() => setWishlistImportOpen(true)}>Import wishlist</button>
                         <button
+                          disabled={!library.books.some((b) => b.wishlist)}
+                          onClick={() => {
+                            const url = URL.createObjectURL(
+                              new Blob([buyListMarkdown(library)], {
+                                type: 'text/markdown;charset=utf-8',
+                              }),
+                            )
+                            const anchor = document.createElement('a')
+                            anchor.href = url
+                            anchor.download = 'buy-list.md'
+                            anchor.click()
+                            setTimeout(() => URL.revokeObjectURL(url), 1000)
+                          }}
+                        >
+                          Export buy list
+                        </button>
+                        <button
                           className="primary"
                           onClick={() =>
                             setEditing({ ...blankBook(), ownership: 'Not owned', wishlist: true })
@@ -810,6 +833,27 @@ export default function App({ me }: { me: Me }) {
                       </button>
                     )}
                   </div>
+                  {page === 'Wishlist' && !searching && wishCounts.size > 0 && (
+                    <div className="wishlist-categories">
+                      <label>
+                        Category
+                        <select
+                          value={wishCategory}
+                          onChange={(e) => setWishCategory(e.target.value)}
+                        >
+                          <option value="">All categories</option>
+                          {[...wishCounts].sort().map(([name, count]) => (
+                            <option key={name} value={name}>
+                              {name} ({count})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <span className="muted">
+                        Categories are a book’s topics. Edit a book to add or change them.
+                      </span>
+                    </div>
+                  )}
                   {searching && (
                     <p className="results-note">
                       Searching across your library, including books you don’t own.{' '}

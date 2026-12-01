@@ -35,8 +35,21 @@ button {
   background: #fff;
   transition: background 0.15s;
 }
-button:hover {
+button:hover,
+a.button:hover {
   background: #eef5f7;
+}
+a.button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #dfe5eb;
+  border-radius: 6px;
+  padding: 9px 13px;
+  color: #123256;
+  background: #fff;
+  text-decoration: none;
 }
 button:disabled {
   opacity: 0.5;

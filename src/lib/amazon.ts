@@ -154,3 +154,9 @@ export function parseAmazonText(text: string): AmazonList {
   if (items.length > 2000) throw new Error('Import at most 2,000 items at a time.')
   return { name: 'Copied Amazon list', items }
 }
+
+// A search on Amazon for a book (by ISBN when it has one), so the edition can be chosen there.
+export const amazonSearchUrl = (book: { title: string; author: string; isbn: string }) =>
+  `https://www.amazon.com/s?k=${encodeURIComponent(
+    (book.isbn.replace(/[^\dX]/gi, '') || `${book.title} ${book.author}`).trim(),
+  ).replace(/%20/g, '+')}&i=stripbooks`

@@ -11,12 +11,15 @@ export interface WishlistRow {
   sourceId?: string
   sourceMetadata?: Record<string, string>
   coverUrl?: string
+  year?: string
+  topics?: string[] // categories
+  owned?: boolean // a reading list ticked as ordered or on the shelf
 }
 export interface WishlistPreview {
   library: Library
   entries: {
     title: string
-    action: 'Add book' | 'Add to wishlist' | 'Already listed' | 'Needs review'
+    action: 'Add book' | 'Add to wishlist' | 'Add categories' | 'Already listed' | 'Needs review'
   }[]
   added: number
   updated: number
@@ -69,13 +72,24 @@ export function previewWishlist(
     }
     const existing = matches[0]
     if (existing) {
-      entries.push({ title, action: existing.wishlist ? 'Already listed' : 'Add to wishlist' })
-      if (!existing.wishlist) {
+      // A book already in the library keeps everything it has; a list may only add categories.
+      const more = (row.topics || []).filter((t) => !existing.topics.includes(t))
+      const listed = existing.wishlist || Boolean(row.owned)
+      entries.push({
+        title,
+        action: !listed ? 'Add to wishlist' : more.length ? 'Add categories' : 'Already listed',
+      })
+      if (!listed || more.length) {
         next = {
           ...next,
           books: next.books.map((b) =>
             b.id === existing.id
-              ? { ...b, wishlist: true, updatedAt: new Date().toISOString() }
+              ? {
+                  ...b,
+                  wishlist: listed ? b.wishlist : true,
+                  topics: [...b.topics, ...more],
+                  updatedAt: new Date().toISOString(),
+                }
               : b,
           ),
         }
@@ -92,8 +106,10 @@ export function previewWishlist(
       coverUrl: row.coverUrl || undefined,
       sourceId: row.sourceId || '',
       sourceMetadata: row.sourceMetadata,
-      wishlist: true,
-      ownership: 'Not owned',
+      wishlist: !row.owned,
+      ownership: row.owned ? 'Owned' : 'Not owned',
+      year: row.year?.trim() || '',
+      topics: [...new Set(row.topics || [])],
       notes: row.notes?.trim() || '',
       source: row.source || 'Wishlist import',
     }

@@ -10,7 +10,7 @@ own Worker, database and sign-in.
 
 | Part | What it does |
 | --- | --- |
-| Library | Books, series, reading, loans, wishlist (CSV, pasted list, Amazon page import), Logos import, ISBN and cover lookup, barcode scanning, physical-copy verification |
+| Library | Books, series, reading, loans, wishlist (CSV, pasted list, Markdown reading list with categories, Amazon page import, buy-list export), Logos import, ISBN and cover lookup, barcode scanning, physical-copy verification |
 | Sermons | Catalog with passage search, full manuscript text and search, original files, review and approval of outside suggestions, private handling of funerals and weddings |
 | Prayers | Prayer library, Prayers of the Church builder, LCMS weekly prayer, saved services |
 | Devotions & Notes, Children's Messages | Notes records with passage search; sermon-page links |

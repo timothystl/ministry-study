@@ -7,6 +7,7 @@ import {
   previewWishlist,
   type WishlistPreview,
 } from '../lib/wishlist'
+import { parseBuyList, type BuyListResult } from '../lib/buyList'
 import { Modal } from './Modal'
 import { AmazonWishlistImport } from './AmazonWishlistImport'
 
@@ -19,10 +20,11 @@ export function WishlistImport({
   onSave: (next: Library) => boolean
   onClose: () => void
 }) {
-  const [mode, setMode] = useState<'paste' | 'csv' | 'amazon'>('csv')
+  const [mode, setMode] = useState<'paste' | 'csv' | 'list' | 'amazon'>('csv')
   const [text, setText] = useState('')
   const [filename, setFilename] = useState('')
   const [format, setFormat] = useState<Book['format']>('Physical')
+  const [listInfo, setListInfo] = useState<BuyListResult | null>(null)
   const [preview, setPreview] = useState<WishlistPreview | null>(null)
   const [error, setError] = useState('')
   function resetPreview() {
@@ -33,11 +35,13 @@ export function WishlistImport({
     resetPreview()
     setText('')
     setFilename('')
+    setListInfo(null)
     if (!file) return
     try {
-      if (file.size > 2_000_000) throw new Error('Please choose a CSV smaller than 2 MB.')
+      if (file.size > 2_000_000) throw new Error('Please choose a file smaller than 2 MB.')
       const input = await file.text()
-      parseWishlistCsv(input)
+      if (mode === 'list') setListInfo(parseBuyList(input))
+      else parseWishlistCsv(input)
       setText(input)
       setFilename(file.name)
     } catch (e) {
@@ -74,6 +78,18 @@ export function WishlistImport({
           CSV file
         </button>
         <button
+          className={mode === 'list' ? 'selected' : ''}
+          onClick={() => {
+            setMode('list')
+            setText('')
+            setFilename('')
+            setListInfo(null)
+            resetPreview()
+          }}
+        >
+          Reading list
+        </button>
+        <button
           className={mode === 'amazon' ? 'selected' : ''}
           onClick={() => {
             setMode('amazon')
@@ -105,6 +121,35 @@ export function WishlistImport({
                 }}
               />
             </label>
+          ) : mode === 'list' ? (
+            <section className="detail-section">
+              <p>
+                Choose a reading or buy list saved as Markdown: <code>## Section</code> headings
+                become categories, and each book is a line like{' '}
+                <code>- [ ] [Title](link) — Author (year). Note.</code> A ticked box means you
+                already have it. Research papers (Google Scholar links) are left out.
+              </p>
+              <label className="file-label">
+                <Upload size={16} /> Choose reading list
+                <input
+                  aria-label="Choose reading list"
+                  type="file"
+                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  onChange={(e) => {
+                    void read(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+              {filename && listInfo && (
+                <p>
+                  {filename}: {listInfo.rows.length} books in {listInfo.categories.length}{' '}
+                  categories
+                  {listInfo.owned ? `; ${listInfo.owned} already have` : ''}
+                  {listInfo.papers ? `; ${listInfo.papers} research papers left out` : ''}.
+                </p>
+              )}
+            </section>
           ) : (
             <section className="detail-section">
               <p>
@@ -167,7 +212,11 @@ export function WishlistImport({
               try {
                 setPreview(
                   previewWishlist(
-                    mode === 'csv' ? parseWishlistCsv(text) : parseWishlistText(text),
+                    mode === 'csv'
+                      ? parseWishlistCsv(text)
+                      : mode === 'list'
+                        ? parseBuyList(text).rows
+                        : parseWishlistText(text),
                     library,
                     format,
                   ),
@@ -188,7 +237,8 @@ export function WishlistImport({
             <section className="import-review" aria-label="Wishlist import preview">
               <h3>Review your wishlist</h3>
               <p>
-                {preview.added} new books; {preview.updated} existing books to add to your wishlist.
+                {preview.added} new books; {preview.updated} existing books to add to your wishlist
+                or to sort into categories.
               </p>
               <ul>
                 {preview.entries.map((entry, i) => (
